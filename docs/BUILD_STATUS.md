@@ -15,7 +15,8 @@
 - Serialize future builds without cancelling running jobs; include tests in push triggers.
 
 ## Limits and pending checks
-- Policy tests and full Android build must pass in GitHub Actions; local Kotlin compiler unavailable when preparing this change.
+- Run 41619605963 for b8aa23673f66505d08554e841f3058f00f5b1f1b passed all 12 policy tests and upstream integration; native ARM64 compilation remains in progress.
+- Local checks passed: workflow YAML, bash syntax for nine run steps, Python compilation, and five synthetic APK validation cases. These are not verification of a real APK.
 - Artifact download and independent verification remain pending until the new run succeeds.
 - No device install, game boot, FPS, thermals, memory, suspend/resume or stability measurements on Honor X9d yet.
 - X9D currently recommends settings; it does not apply render scale or Vulkan worker changes. No performance gain claimed.
