@@ -38,6 +38,14 @@ class X9dPolicyEngine(initial: X9dProfile = X9dProfile.BALANCED) {
     private var lowMemorySamples = 0
     private var lowFpsSamples = 0
 
+    /** Start a fresh active observation window, retaining the conservative recommendation. */
+    fun beginObservationWindow() {
+        lastElapsedMs = -1L
+        moderateSamples = 0
+        lowMemorySamples = 0
+        lowFpsSamples = 0
+    }
+
     fun observe(sample: X9dSample): X9dDecision {
         require(sample.elapsedMs >= 0) { "elapsedMs must be >= 0" }
         require(sample.targetFps in 15..120) { "targetFps must be in 15..120" }

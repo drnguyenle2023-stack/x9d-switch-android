@@ -7,6 +7,11 @@ on:
       - '.github/workflows/build-x9d-android.yml'
       - 'src/**'
       - 'tools/**'
+      - 'tests/**'
+
+concurrency:
+  group: x9d-android-build
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -52,9 +57,11 @@ jobs:
         run: |
           set -euxo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends glslang-tools
+          sudo apt-get install -y --no-install-recommends glslang-tools kotlin
           command -v glslangValidator
           glslangValidator --version
+      - name: Test X9D policy and lifecycle regression
+        run: bash tools/run_tests.sh
       - name: Checkout Eden upstream
         shell: bash
         run: |
@@ -92,6 +99,17 @@ jobs:
           ./gradlew --no-daemon --stacktrace -Dorg.gradle.workers.max=2 :app:assembleMainlineRelWithDebInfo 2>&1 | tee ../../build-gradle.log
           find app/build/outputs -type f -name '*.apk' -print
           test -n "$(find app/build/outputs -type f -name '*.apk' -print -quit)"
+      - name: Verify APK architecture and signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' apks < <(find eden/src/android/app/build/outputs/apk -type f -name '*.apk' -print0)
+          test "${#apks[@]}" -gt 0
+          python3 tools/verify_apk.py "${apks[@]}" | tee apk-verification.json
+          for apk in "${apks[@]}"; do
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$apk"
+            "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk"
+          done | tee apk-signature-and-manifest.txt
       - name: Upload APK if build succeeds
         if: success()
         uses: actions/upload-artifact@v4
@@ -106,6 +124,8 @@ jobs:
         with:
           name: X9D-build-diagnostics
           path: |
+            apk-verification.json
+            apk-signature-and-manifest.txt
             eden-commit.txt
             integration-diff.txt
             eden/build-native-configure.log

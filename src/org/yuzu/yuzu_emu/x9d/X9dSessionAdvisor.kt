@@ -60,6 +60,7 @@ class X9dSessionAdvisor(
     fun start() {
         if (running) return
         running = true
+        policy.beginObservationWindow()
         startedAtMs = SystemClock.elapsedRealtime()
         handler.post(poll)
     }

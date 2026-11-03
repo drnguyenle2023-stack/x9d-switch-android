@@ -67,5 +67,19 @@ fun main() {
         check(engine.observe(sample(0, heat = 5)).changed)
         check(!engine.observe(sample(10_000, heat = 5)).changed)
     }
-    println("10/10 policy tests passed")
+    test("resume accepts reset clock and retains stable recommendation") {
+        val engine = X9dPolicyEngine()
+        engine.observe(sample(90_000, heat = 3))
+        engine.beginObservationWindow()
+        check(engine.observe(sample(0)).recommended == X9dProfile.STABLE)
+        engine.observe(sample(10_000))
+    }
+    test("resume discards incomplete pre-pause signal counts") {
+        val engine = X9dPolicyEngine()
+        engine.observe(sample(90_000, heat = 2, lowMem = true, fps = 10.0))
+        engine.beginObservationWindow()
+        check(!engine.observe(sample(0, heat = 2, lowMem = true, fps = 10.0)).changed)
+        check(engine.observe(sample(10_000, heat = 2)).changed)
+    }
+    println("12/12 policy tests passed")
 }
