@@ -75,6 +75,31 @@ def main() -> None:
         old.splitlines(keepends=True), new.splitlines(keepends=True),
         fromfile="EmulationActivity.kt (Eden)", tofile="EmulationActivity.kt (X9D)"
     )))
+    presenter_path = main_path / "features/settings/ui/SettingsFragmentPresenter.kt"
+    presenter_old = presenter_path.read_text(encoding="utf-8")
+    presenter_new = replace_once(
+        presenter_old,
+        "    private fun addGraphicsSettings(sl: ArrayList<SettingsItem>) {\n        sl.apply {\n",
+        "    private fun addGraphicsSettings(sl: ArrayList<SettingsItem>) {\n        sl.apply {\n" +
+        '''            add(
+                RunnableSetting(
+                    titleString = "X9D: giảm tải đồ họa",
+                    descriptionString = "0,75× / 0,5× Handheld; có khôi phục. Dừng game trước khi áp dụng.",
+                    isRunnable = !NativeLibrary.isRunning()
+                ) {
+                    activity?.let { host ->
+                        org.yuzu.yuzu_emu.x9d.X9dPerformancePresets.show(
+                            host, settingsViewModel.game?.settingsName
+                        ) { settingsViewModel.setShouldReloadSettingsList(true) }
+                    }
+                }
+            )
+'''
+    )
+    print("".join(difflib.unified_diff(
+        presenter_old.splitlines(keepends=True), presenter_new.splitlines(keepends=True),
+        fromfile="SettingsFragmentPresenter.kt (Eden)", tofile="SettingsFragmentPresenter.kt (X9D)"
+    )))
     if not args.apply:
         print("DRY-RUN: no files changed.")
         return
@@ -91,6 +116,7 @@ def main() -> None:
     for source in SRC.glob("*.kt"):
         shutil.copy2(source, dst_dir / source.name)
     activity_path.write_text(new, encoding="utf-8")
+    presenter_path.write_text(presenter_new, encoding="utf-8")
     print(f"Applied patch; backup: {backup}")
 
 if __name__ == "__main__":

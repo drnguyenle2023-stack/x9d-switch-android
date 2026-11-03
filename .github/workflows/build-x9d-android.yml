@@ -66,7 +66,11 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
-          git clone --recursive --depth 1 https://git.eden-emu.dev/eden-emu/eden.git eden
+          git init eden
+          git -C eden remote add origin https://git.eden-emu.dev/eden-emu/eden.git
+          git -C eden fetch --depth 1 origin fa03b58f04e994c8967f59a20df6a3e40f25f1b4
+          git -C eden checkout --detach FETCH_HEAD
+          git -C eden submodule update --init --recursive --depth 1
           git -C eden rev-parse HEAD | tee eden-commit.txt
       - name: Validate and integrate X9D patch
         shell: bash
@@ -114,7 +118,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: X9D-Android-APK-experimental
+          name: X9D-Android-APK-performance-presets
           path: eden/src/android/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 14
