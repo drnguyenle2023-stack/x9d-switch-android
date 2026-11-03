@@ -22,3 +22,11 @@
 - X9D currently recommends settings; it does not apply render scale or Vulkan worker changes. No performance gain claimed.
 - Upstream is still fetched at its moving default branch. The workflow records the actual upstream SHA; pin a tested revision after obtaining a verified build.
 - Filename screening is not a full content audit. No firmware, keys or game data were added by these changes.
+
+## Verified build result — 2026-11-03
+- Run 41619605963 for b8aa23673f66505d08554e841f3058f00f5b1f1b completed successfully. APK artifact 13225713775 uploaded at 11:23 UTC (18:23 Vietnam).
+- Downloaded artifact independently; ZIP checksum matched GitHub digest 684223c29879c5c253eaf47d1006ecdcd5a695c04d5ce73890f76909f3548aba.
+- APK app-mainline-relWithDebInfo.apk: 51,740,806 bytes; SHA-256 a027c46e4b3dfa460d10a0fbb4dbcb727028abb5146a30a1d2fe022b746e923c.
+- Independent ZIP CRC, manifest/DEX presence and all seven native ELF libraries passed; only arm64-v8a, including libyuzu-android.so.
+- CI apksigner verification passed APK Signature Scheme v2; aapt confirmed arm64-v8a. Signature verification was performed in CI, not repeated locally.
+- Prior pending build/artifact notes above are superseded by this result. Device installation, game compatibility, performance and thermal testing remain unverified.
