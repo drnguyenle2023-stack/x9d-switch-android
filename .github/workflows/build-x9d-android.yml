@@ -66,11 +66,13 @@ jobs:
         run: |
           set -euxo pipefail
           chmod +x gradlew
-          # Eden's CMake configure copies the bundled SDL Java bridge into
-          # externals/generated/sdl/java. Kotlin needs it before compilation.
-          cmake_task="$(./gradlew :app:tasks --all --console=plain | grep -F 'configureCMakeMainlineRelWithDebInfo[arm64-v8a]' | head -n 1 | awk '{print $1}')"
-          test -n "$cmake_task"
-          ./gradlew --no-daemon --stacktrace -Dorg.gradle.workers.max=2 ":app:$cmake_task" 2>&1 | tee ../../build-native-configure.log
+          # Eden's CMake setup copies SDL3 Java bridge sources to
+          # externals/generated/sdl/java. Build only mainline ARM64 first,
+          # before compiling Kotlin, to guarantee the bridge is present.
+          # This is an AGP task, unlike dynamic configureCMake tasks that
+          # are often absent from Gradle's :app:tasks --all listing.
+          export CMAKE_BUILD_PARALLEL_LEVEL=2
+          ./gradlew --no-daemon --stacktrace -Dorg.gradle.workers.max=2 :app:externalNativeBuildMainlineRelWithDebInfo 2>&1 | tee ../../build-native-configure.log
           test -f ../../externals/generated/sdl/java/org/libsdl/app/SDL.java
       - name: Compile Eden Android ARM64 mainline APK with X9D patch
         shell: bash
