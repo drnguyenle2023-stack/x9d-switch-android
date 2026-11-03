@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
-      NDK_VERSION: '27.2.12479018'
+      NDK_VERSION: '28.2.13676358'
       GRADLE_OPTS: '-Dorg.gradle.jvmargs=-Xmx4g'
     steps:
       - name: Checkout X9D code
@@ -45,7 +45,7 @@ jobs:
         run: |
           set -euxo pipefail
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" --install 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0' "ndk;${NDK_VERSION}" 'cmake;3.22.1'
+          "$SDKMANAGER" --install 'platform-tools' 'platforms;android-36' 'build-tools;35.0.0' "ndk;${NDK_VERSION}" 'cmake;3.31.5'
           echo "ANDROID_NDK_ROOT=${ANDROID_HOME}/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
       - name: Checkout Eden upstream
         shell: bash
@@ -60,13 +60,26 @@ jobs:
           python3 -m py_compile tools/apply_to_eden.py
           python3 tools/apply_to_eden.py eden > integration-diff.txt
           python3 tools/apply_to_eden.py eden --apply >> integration-diff.txt
-      - name: Compile Eden Android APK with X9D patch
+      - name: Configure native ARM64 dependencies before Kotlin compilation
         shell: bash
         working-directory: eden/src/android
         run: |
           set -euxo pipefail
           chmod +x gradlew
-          ./gradlew --no-daemon --stacktrace -Dorg.gradle.workers.max=2 assembleRelWithDebInfo 2>&1 | tee ../../build-gradle.log
+          # Eden's CMake configure copies the bundled SDL Java bridge into
+          # externals/generated/sdl/java. Kotlin needs it before compilation.
+          cmake_task="$(./gradlew :app:tasks --all --console=plain | grep -Eo 'configureCMakeMainlineRelWithDebInfo\\[arm64-v8a\\]' | head -n 1)"
+          test -n "$cmake_task"
+          ./gradlew --no-daemon --stacktrace -Dorg.gradle.workers.max=2 ":app:$cmake_task" 2>&1 | tee ../../build-native-configure.log
+          test -f ../../externals/generated/sdl/java/org/libsdl/app/SDL.java
+      - name: Compile Eden Android ARM64 mainline APK with X9D patch
+        shell: bash
+        working-directory: eden/src/android
+        run: |
+          set -euxo pipefail
+          chmod +x gradlew
+          # Avoid assembleRelWithDebInfo: that also compiles ChromeOS/x86_64.
+          ./gradlew --no-daemon --stacktrace -Dorg.gradle.workers.max=2 :app:assembleMainlineRelWithDebInfo 2>&1 | tee ../../build-gradle.log
           find app/build/outputs -type f -name '*.apk' -print
           test -n "$(find app/build/outputs -type f -name '*.apk' -print -quit)"
       - name: Upload APK if build succeeds
@@ -85,6 +98,7 @@ jobs:
           path: |
             eden-commit.txt
             integration-diff.txt
+            eden/build-native-configure.log
             eden/build-gradle.log
           if-no-files-found: ignore
           retention-days: 14
